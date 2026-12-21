@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight &amp; Duty Calculator</title>
+<meta name="claude:search" content="A pilot's next-row calculator for paper flight time and duty time forms. Type the previous row's totals and today's dual and solo hours, or a duty check-in and check-out time, and it works out the new row's daily, monthly and grand totals and the rolling past 7, 14, 28 day and one-year totals. It keeps no records.">
+<style>
+:root{color-scheme:light dark;--band:#0e5e6f;--band2:#0a4552;--bg:light-dark(#f2f6f5,#0a181b);--panel:light-dark(#fff,#112a2f);--ink:light-dark(#10282c,#e6f0ee);--mute:light-dark(#587074,#9bb5b6);--line:light-dark(#d7e3e1,#21444a);--acc:#f05a28;--field:light-dark(#f2f6f5,#0a181b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+button,input{font:inherit}
+input{font-size:16px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:22px 0 0}
+header h1{margin:0;font-size:clamp(30px,7vw,42px);line-height:1.05;font-weight:800}
+header p{margin:6px 0 16px;color:#cfe6e6;font-size:15px}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;min-height:52px;border:0;border-top:4px solid transparent;border-radius:12px 12px 0 0;background:var(--band2);color:#8fb8bd;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:800;border-top-color:var(--acc)}
+.tabs button[aria-selected=true]::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:2px}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Flight &amp; Duty Calculator</h1>
+    <p>Type the previous row and today's figures. Nothing is saved.</p>
+    <div class="tabs" role="tablist">
+      <button id="tab-f" role="tab" aria-selected="true">Flight time</button>
+      <button id="tab-d" role="tab" aria-selected="false">Duty time</button>
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 24px}
+footer.by{color:var(--mute);text-align:center;padding:4px 16px 28px;font-size:13px}
+footer.by a{color:var(--acc);font-weight:700;text-underline-offset:3px;display:inline-block;padding:10px 4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:19px}
+.card .sub{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.form label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.form input{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .full{grid-column:1/-1}}
+.drop{display:grid;gap:8px}
+.drop .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:8px}
+.drop input{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.x{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+.add{min-height:44px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--ink);font-weight:700;cursor:pointer}
+.need{margin:0 0 10px;padding-left:18px;font-size:14px}
+.need li{margin:2px 0}
+.need b{color:var(--acc)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.out div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.out span{display:block;font-size:13px;color:var(--mute)}
+.out b{font-size:26px;line-height:1.15;font-weight:800}
+.out .over b{color:var(--acc)}
+.res{border:2px solid var(--acc)}
+.msg{font-size:14px;color:var(--mute);margin:10px 0 0}
+.msg.warn{color:var(--acc)}
+</style>
+<main class="wrap">
+  <section id="pane-f">
+    <div class="card">
+      <h2>Previous row</h2>
+      <p class="sub">Copy it from the last filled line on your form.</p>
+      <div class="form">
+        <label class="full">Date<input id="fp-date" type="date"></label>
+        <label>Total monthly<input id="fp-mon" type="number" inputmode="decimal" step="0.1" min="0"></label>
+        <label>Grand total<input id="fp-grand" type="number" inputmode="decimal" step="0.1" min="0"></label>
+        <label>Past 07 days<input id="fp-7" type="number" inputmode="decimal" step="0.1" min="0"></label>
+        <label>Past 28 days<input id="fp-28" type="number" inputmode="decimal" step="0.1" min="0"></label>
+        <label>Past 01 year<input id="fp-365" type="number" inputmode="decimal" step="0.1" min="0"></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Today</h2>
+      <div class="form">
+        <label class="full">Date<input id="ft-date" type="date"></label>
+        <label>Dual (hrs)<input id="ft-dual" type="number" inputmode="decimal" step="0.1" min="0"></label>
+        <label>Solo (hrs)<input id="ft-solo" type="number" inputmode="decimal" step="0.1" min="0"></label>
+      </div>
+    </div>
+    <div class="card" id="f-dropcard" hidden>
+      <h2>Flights dropping out</h2>
+      <p class="sub">Older flights leave the rolling totals as the dates move on. Enter any flights from your form on these dates:</p>
+      <ul class="need" id="f-need"></ul>
+      <div class="drop" id="f-drop"></div>
+      <button class="add" id="f-add" type="button">+ Add a flight</button>
+    </div>
+    <div class="card res">
+      <h2>Today's row</h2>
+      <p class="sub">Write these on your form.</p>
+      <div class="out" id="f-out"></div>
+      <p class="msg" id="f-msg"></p>
+    </div>
+  </section>
+
+  <section id="pane-d" hidden>
+    <div class="card">
+      <h2>Previous row</h2>
+      <p class="sub">Copy it from the last filled line on your form.</p>
+      <div class="form">
+        <label class="full">Date<input id="dp-date" type="date"></label>
+        <label>Past 7 days<input id="dp-7" type="number" inputmode="decimal" step="0.01" min="0"></label>
+        <label>Past 14 days<input id="dp-14" type="number" inputmode="decimal" step="0.01" min="0"></label>
+        <label>Past 28 days<input id="dp-28" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Today</h2>
+      <div class="form">
+        <label class="full">Date<input id="dt-date" type="date"></label>
+        <label>Check in<input id="dt-in" type="time"></label>
+        <label>Check out<input id="dt-out" type="time"></label>
+      </div>
+    </div>
+    <div class="card" id="d-dropcard" hidden>
+      <h2>Duty dropping out</h2>
+      <p class="sub">Older duty days leave the rolling totals as the dates move on. Enter the daily total of any duty on these dates:</p>
+      <ul class="need" id="d-need"></ul>
+      <div class="drop" id="d-drop"></div>
+      <button class="add" id="d-add" type="button">+ Add a duty day</button>
+    </div>
+    <div class="card res">
+      <h2>Today's row</h2>
+      <p class="sub">Write these on your form.</p>
+      <div class="out" id="d-out"></div>
+      <p class="msg" id="d-msg"></p>
+    </div>
+  </section>
+</main>
+<footer class="by">Built by <a href="https://www.linkedin.com/in/rasangalk/" target="_blank" rel="noopener">rasanga_lk</a></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const dayN=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const fromN=n=>new Date(n*864e5);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=n=>{const d=fromN(n);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null};
+const r1=n=>(Math.round(n*10)/10).toFixed(1);
+const r2=n=>(Math.round(n*100)/100).toFixed(2).replace(/0$/,'');
+const mins=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m};
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+
+/* For a window of N days: before = [prev-N+1, prev], now = [today-N+1, today].
+   new = old + today - (entries in [prev-N+1, today-N]).  If the gap >= N, nothing carries over. */
+function windowCalc(N,old,p,t,drops,add){
+  if(t-p>=N)return{val:add,range:null};
+  const a=p-N+1,b=t-N;
+  const range=a<=b?[a,b]:null;
+  const out=range?drops.filter(x=>x.n>=range[0]&&x.n<=range[1]).reduce((s,x)=>s+x.h,0):0;
+  return{val:old+add-out,range};
+}
+function dropRows(id){return[...$(id).querySelectorAll('.row')].map(r=>{const d=r.querySelector('[type=date]').value,h=parseFloat(r.querySelector('[type=number]').value);return d&&isFinite(h)?{n:dayN(d),h}:null}).filter(Boolean)}
+function addRow(id,step){const div=document.createElement('div');div.className='row';div.innerHTML=`<input type="date" aria-label="Date"><input type="number" inputmode="decimal" step="${step}" min="0" placeholder="Hours" aria-label="Hours"><button class="x" type="button" aria-label="Remove">×</button>`;$(id).append(div);div.querySelector('input').focus()}
+const box=(l,v,lim,extra)=>`<div class="${lim&&v>lim?'over':''}"><span>${l}</span><b>${v}</b>${extra?`<span>${extra}</span>`:''}</div>`;
+function needList(el,items){el.innerHTML=items.map(([label,rg])=>`<li>${label}: <b>${rg[0]===rg[1]?fmt(rg[0]):fmt(rg[0])+' to '+fmt(rg[1])}</b></li>`).join('')}
+
+function calcF(){
+  const ps=$('fp-date').value,ts=$('ft-date').value,dual=num('ft-dual')||0,solo=num('ft-solo')||0,today=dual+solo;
+  const prev={mon:num('fp-mon'),grand:num('fp-grand'),p7:num('fp-7'),p28:num('fp-28'),p365:num('fp-365')};
+  const msg=$('f-msg');msg.className='msg';
+  const dash=(l,lim)=>`<div><span>${l}</span><b>—</b></div>`;
+  const ok=ps&&ts&&dayN(ts)>dayN(ps);
+  const p=ok?dayN(ps):0,t=ok?dayN(ts):0,drops=dropRows('f-drop');
+  const win=(N,old)=>ok&&(old!=null||t-p>=N)?windowCalc(N,old||0,p,t,drops,today):null;
+  const w7=win(7,prev.p7),w28=win(28,prev.p28),w365=win(365,prev.p365);
+  const sameMon=ok&&ps.slice(0,7)===ts.slice(0,7);
+  const mon=!ok?null:sameMon?(prev.mon!=null?prev.mon+today:null):today;
+  const grand=ok&&prev.grand!=null?prev.grand+today:null;
+  const need=[['Past 07 days',w7?.range],['Past 28 days',w28?.range],['Past 01 year',w365?.range]].filter(x=>x[1]);
+  $('f-dropcard').hidden=!need.length;needList($('f-need'),need);
+  const show=(l,v,lim)=>v==null?dash(l):box(l,r1(v),lim);
+  $('f-out').innerHTML=box('Total daily',r1(today))+show('Total monthly',mon)+show('Grand total',grand)+show('Past 07 days',w7?.val,30)+show('Past 28 days',w28?.val,100)+show('Past 01 year',w365?.val,1000);
+  const miss=[];
+  if(!ps)miss.push('the previous row\'s date');if(!ts)miss.push('today\'s date');
+  if(ok){if(sameMon&&prev.mon==null)miss.push('previous total monthly');if(prev.grand==null)miss.push('previous grand total');if(!w7)miss.push('previous past 07 days');if(!w28)miss.push('previous past 28 days');if(!w365)miss.push('previous past 01 year')}
+  if(ps&&ts&&!ok){msg.className='msg warn';msg.textContent='Today\'s date must be after the previous row\'s date.';return}
+  msg.textContent=(miss.length?'— needs '+miss.join(', ')+'. ':'')+(need.length?'If no flights fall on the dates listed above, leave that list empty.':'');
+  if([w7,w28,w365].some(w=>w&&w.val<-0.05)){msg.className='msg warn';msg.textContent='A total came out below zero — check the flights dropping out and the previous row.'}
+}
+function calcD(){
+  const ps=$('dp-date').value,ts=$('dt-date').value,a=mins($('dt-in').value),b=mins($('dt-out').value);
+  const prev={p7:num('dp-7'),p14:num('dp-14'),p28:num('dp-28')};
+  const msg=$('d-msg');msg.className='msg';
+  let daily=0,over=false;if(a!=null&&b!=null){let m=b-a;if(m<0){m+=1440;over=true}daily=m/60}
+  const ok=ps&&ts&&dayN(ts)>dayN(ps),times=a!=null&&b!=null;
+  if(ps&&ts&&!ok){$('d-dropcard').hidden=true;$('d-out').innerHTML='';msg.className='msg warn';msg.textContent='Today\'s date must be after the previous row\'s date.';return}
+  const p=ok?dayN(ps):0,t=ok?dayN(ts):0,drops=dropRows('d-drop');
+  const win=(N,old)=>ok&&times&&(old!=null||t-p>=N)?windowCalc(N,old||0,p,t,drops,daily):null;
+  const w7=win(7,prev.p7),w14=win(14,prev.p14),w28=win(28,prev.p28);
+  const need=[['Past 7 days',w7?.range],['Past 14 days',w14?.range],['Past 28 days',w28?.range]].filter(x=>x[1]);
+  $('d-dropcard').hidden=!need.length;needList($('d-need'),need);
+  const show=(l,w,lim)=>w?box(l,r2(w.val),lim):`<div><span>${l}</span><b>—</b></div>`;
+  $('d-out').innerHTML=(times?box('Daily total',r2(daily),0,hm(daily)+' hrs'):'<div><span>Daily total</span><b>—</b></div>')+show('Past 7 days',w7,55)+show('Past 14 days',w14,95)+show('Past 28 days',w28,190);
+  const miss=[];
+  if(!ps)miss.push('the previous row\'s date');if(!ts)miss.push('today\'s date');if(!times)miss.push('check-in and check-out');
+  if(ok&&times){if(!w7)miss.push('previous past 7 days');if(!w14)miss.push('previous past 14 days');if(!w28)miss.push('previous past 28 days')}
+  let m=(miss.length?'— needs '+miss.join(', ')+'. ':'')+(need.length?'If no duty falls on the dates listed above, leave that list empty.':'');
+  if(over)m+=(m?' ':'')+'Check-out is before check-in, so it is counted as running past midnight.';
+  msg.textContent=m;
+  if([w7,w14,w28].some(w=>w&&w.val<-0.05)){msg.className='msg warn';msg.textContent='A total came out below zero — check the duty dropping out and the previous row.'}
+}
+
+function show(t){$('tab-f').setAttribute('aria-selected',t==='f');$('tab-d').setAttribute('aria-selected',t==='d');$('pane-f').hidden=t!=='f';$('pane-d').hidden=t!=='d'}
+$('tab-f').onclick=()=>show('f');$('tab-d').onclick=()=>show('d');
+$('pane-f').addEventListener('input',calcF);$('pane-d').addEventListener('input',calcD);
+$('f-add').onclick=()=>{addRow('f-drop','0.1');calcF()};$('d-add').onclick=()=>{addRow('d-drop','0.01');calcD()};
+for(const[id,fn]of[['f-drop',calcF],['d-drop',calcD]])$(id).addEventListener('click',e=>{if(e.target.classList.contains('x')){e.target.parentElement.remove();fn()}});
+$('ft-date').value=today();$('dt-date').value=today();
+calcF();calcD();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
