@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Flight &amp; Duty Calculator</title>
 <meta name="claude:search" content="A pilot's next-row calculator for paper flight time and duty time forms. Type the previous row's totals and today's dual and solo hours, or a duty check-in and check-out time, and it works out the new row's daily, monthly and grand totals and the rolling past 7, 14, 28 day and one-year totals. It keeps no records.">
 <style>
@@ -10,9 +10,13 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 button,input{font:inherit}
-input{font-size:16px}
+input{font-size:16px;display:block;width:100%;max-width:100%}
+/* iOS Safari gives date/time inputs a native min width and centred text: reset both */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -46,9 +50,11 @@ footer.by a{color:var(--acc);font-weight:700;text-underline-offset:3px;display:i
 .card h2{margin:0 0 4px;font-size:19px}
 .card .sub{margin:0 0 12px;font-size:14px;color:var(--mute)}
 .form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.form label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.form label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
 .form input{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
-@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .full{grid-column:1/-1}}
+.form .full{grid-column:1/-1}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.card{padding:16px 14px}}
+@media(max-width:340px){.form{grid-template-columns:minmax(0,1fr)}}
 .drop{display:grid;gap:8px}
 .drop .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:8px}
 .drop input{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
@@ -57,10 +63,11 @@ footer.by a{color:var(--acc);font-weight:700;text-underline-offset:3px;display:i
 .need{margin:0 0 10px;padding-left:18px;font-size:14px}
 .need li{margin:2px 0}
 .need b{color:var(--acc)}
-.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.out{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:8px}
 .out div{background:var(--bg);border-radius:12px;padding:10px 12px}
 .out span{display:block;font-size:13px;color:var(--mute)}
-.out b{font-size:26px;line-height:1.15;font-weight:800}
+.out b{display:block;font-size:clamp(20px,6vw,26px);line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+@media(max-width:400px){.out{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .out .over b{color:var(--acc)}
 .res{border:2px solid var(--acc)}
 .msg{font-size:14px;color:var(--mute);margin:10px 0 0}
