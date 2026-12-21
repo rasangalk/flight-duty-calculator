@@ -46,6 +46,10 @@ header p{margin:6px 0 16px;color:#cfe6e6;font-size:15px}
 main{padding:18px 0 24px}
 footer.by{color:var(--mute);text-align:center;padding:4px 16px 28px;font-size:13px}
 footer.by a{color:var(--acc);font-weight:700;text-underline-offset:3px;display:inline-block;padding:10px 4px}
+footer.by .fb{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:8px;margin:0}
+footer.by .fb>[aria-hidden]{margin-left:-4px}
+footer.by .sm{display:none}
+@media(max-width:380px){footer.by .lg{display:none}footer.by .sm{display:inline}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 .card h2{margin:0 0 4px;font-size:19px}
 .card .sub{margin:0 0 12px;font-size:14px;color:var(--mute)}
@@ -144,7 +148,14 @@ footer.by a{color:var(--acc);font-weight:700;text-underline-offset:3px;display:i
     </div>
   </section>
 </main>
-<footer class="by">Built by <a href="https://www.linkedin.com/in/rasangalk/" target="_blank" rel="noopener">rasanga_lk</a></footer>
+<footer class="by">
+  <p class="fb">
+    <span><span class="lg">Found a bug?</span><span class="sm">Bug?</span> <a id="fb-bug" href="mailto:hi@rasangalk.com?subject=Bug%20report%3A%20Flight%20%26%20Duty%20Calculator">Tell me</a></span>
+    <span aria-hidden="true">·</span>
+    <span><span class="lg">Have an idea?</span><span class="sm">Idea?</span> <a id="fb-feat" href="mailto:hi@rasangalk.com?subject=Feature%20request%3A%20Flight%20%26%20Duty%20Calculator">Suggest it</a></span>
+  </p>
+  Built by <a href="https://www.linkedin.com/in/rasangalk/" target="_blank" rel="noopener">rasanga_lk</a>
+</footer>
 
 <script>
 {
@@ -225,6 +236,12 @@ $('tab-f').onclick=()=>show('f');$('tab-d').onclick=()=>show('d');
 $('pane-f').addEventListener('input',calcF);$('pane-d').addEventListener('input',calcD);
 $('f-add').onclick=()=>{addRow('f-drop','0.1');calcF()};$('d-add').onclick=()=>{addRow('d-drop','0.01');calcD()};
 for(const[id,fn]of[['f-drop',calcF],['d-drop',calcD]])$(id).addEventListener('click',e=>{if(e.target.classList.contains('x')){e.target.parentElement.remove();fn()}});
+/* Feedback emails: fill the body when clicked, so it carries the current tab and device */
+const MAIL='hi@rasangalk.com',APP='Flight & Duty Calculator';
+const mailto=(subject,body)=>`mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+const info=()=>`\n\n---\nTab: ${$('tab-f').getAttribute('aria-selected')==='true'?'Flight time':'Duty time'}\nScreen: ${innerWidth}x${innerHeight}\nBrowser: ${navigator.userAgent}`;
+$('fb-bug').onclick=e=>{e.currentTarget.href=mailto('Bug report: '+APP,'What happened:\n\n\nWhat I expected:\n\n\nSteps to reproduce (what I typed or tapped):\n1. \n2. '+info())};
+$('fb-feat').onclick=e=>{e.currentTarget.href=mailto('Feature request: '+APP,'What I would like:\n\n\nWhy it would help:\n')};
 $('ft-date').value=today();$('dt-date').value=today();
 calcF();calcD();
 }
